@@ -1,0 +1,26 @@
+{
+  "name": "2027 나의 성장 아카이브",
+  "short_name": "2027 성장",
+  "description": "갤럭시 Z 폴드 7 & 스마트폰 최적화 2027 신년 목표·루틴·Done List·12주 마일스톤·KPT 회고 트래커",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#0b1120",
+  "lang": "ko-KR",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
