@@ -2,7 +2,7 @@
 create table public.growth_habits (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   id text not null check (length(id) <= 150),
-  goal text not null check (goal in ('health','smoke','english','reading')),
+  goal text not null check (goal ~ '^[A-Za-z0-9_-]{1,40}$'),
   name text not null check (length(name) between 1 and 500),
   from_date date, until_date date, sort float8 not null default 0,
   primary key (user_id, id)
@@ -16,7 +16,7 @@ create table public.growth_done (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   id text not null check (length(id) <= 150),
   date date not null,
-  goal text not null check (goal in ('health','smoke','english','reading')),
+  goal text not null check (goal ~ '^[A-Za-z0-9_-]{1,40}$'),
   text text not null check (length(text) between 1 and 5000),
   lesson text not null default '' check (length(lesson) <= 10000),
   recorded_at timestamptz not null default now(),
@@ -26,7 +26,7 @@ create table public.growth_milestones (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   id text not null check (length(id) <= 150),
   quarter text not null check (quarter in ('Q1','Q2','Q3','Q4')),
-  goal text not null check (goal in ('health','smoke','english','reading')),
+  goal text not null check (goal ~ '^[A-Za-z0-9_-]{1,40}$'),
   text text not null check (length(text) between 1 and 1000),
   done boolean not null default false, done_date date, sort float8 not null default 0,
   primary key (user_id, id)

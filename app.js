@@ -8,17 +8,21 @@ const isDay=s=>/^\d{4}-\d\d-\d\d$/.test(s);
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-const GOALS={health:['🏃','건강/운동'],smoke:['🚭','금연'],english:['🗣️','외국어/영어'],reading:['📚','독서']};
+const AREAS=[{id:'health',icon:'🏃',name:'건강/운동',color:'health'},{id:'smoke',icon:'🚭',name:'금연',color:'smoke'},{id:'english',icon:'🗣️',name:'외국어/영어',color:'english'},{id:'reading',icon:'📚',name:'독서',color:'reading'}];
+const COLORS={health:'초록',smoke:'하늘',english:'보라',reading:'노랑',rose:'분홍',teal:'청록'};
+const areas=()=>conf().areas;                       // 숨긴 영역까지 전부
+const area=id=>areas().find(a=>a.id===id)||{icon:'▫️',name:'기타',color:''};
+const label=a=>`${a.icon} ${a.name}`.trim();
 const SKINS={amoled:'AMOLED 미드나잇',blue:'블루 섀도우',paper:'페이퍼 다이어리',sage:'세이지 그린'};
 const MODS={habits:'① 데일리 루틴',done:'② Done 성장 일지',roadmap:'③ 12주 마일스톤',kpt:'④ KPT 회고'};
 const QS={Q1:'1~3월 · 습관 씨앗 심기',Q2:'4~6월 · 궤도 올리기',Q3:'7~9월 · 슬럼프 돌파',Q4:'10~12월 · 결실 수확'};
 // 건강 변화: WHO, Health benefits of smoking cessation
 const QUIT=[[.5,'12시간: 혈중 일산화탄소가 정상 수준으로'],[14,'2주~: 혈액순환과 폐 기능이 좋아지는 시기 시작'],[30,'1개월~: 기침과 숨참이 줄어드는 시기 시작'],[100,'금연 100일'],[365,'1년: 관상동맥질환 위험이 흡연자의 약 절반으로']];
-const VERSION='v1.00';const NEWS='폰과 PC 실시간 연동, 로그인, 홈 화면 설치';
+const VERSION='v1.00';const NEWS='실시간 연동, 로그인, 설정 탭에서 루틴·목표·영역 관리';
 
 /* ---------- 저장소 연결 (store.js) ---------- */
 let S={habits:{},logs:{},done:{},miles:{},kpts:{},app:{}},ready=false,status='busy';
-const conf=()=>{const a=S.app.settings||{};return{skin:'amoled',...a,mods:{habits:true,done:true,roadmap:true,kpt:true,...a.mods},smoke:{start:'',cigs:null,price:4500,...a.smoke}}};
+const conf=()=>{const a=S.app.settings||{};return{skin:'amoled',quit:true,...a,areas:a.areas?.length?a.areas:AREAS,mods:{habits:true,done:true,roadmap:true,kpt:true,...a.mods},smoke:{start:'',cigs:null,price:4500,...a.smoke}}};
 store.onChange=()=>{
   const logs={};for(const k in store.data.logs)(logs[k.slice(0,10)]??={})[k.slice(11)]=true;
   S={...store.data,logs};ready=store.ready;paint();
@@ -28,7 +32,7 @@ function save(c,id,data){
   store.onChange();return true;
 }
 function setStatus(s){
-  status=s;const n=store.pending.size,T={busy:['불러오는 중','busy'],saving:['저장 중','busy'],ok:['저장됨 ⚙️','ok'],wait:['저장 대기','bad'],offline:[ready?'오프라인':'연결 안 됨','bad'],fail:['저장 안 됨','bad']}[s];
+  status=s;const n=store.pending.size,T={busy:['불러오는 중','busy'],saving:['저장 중','busy'],ok:['저장됨','ok'],wait:['저장 대기','bad'],offline:[ready?'오프라인':'연결 안 됨','bad'],fail:['저장 안 됨','bad']}[s];
   $('pill').textContent=T[0];$('pill').dataset.s=T[1];
   $('saveInfo').textContent={busy:'기록을 불러오고 있어요.',saving:'저장하고 있어요.',ok:'폰과 PC가 실시간으로 연동되고 있어요.'+(store.savedAt?' 마지막 저장 '+new Date(store.savedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):''),wait:`아직 올리지 못한 기록이 ${n}건 있어요. 인터넷이 연결되면 자동으로 올려요.`,offline:'인터넷에 연결되지 않았어요. 지금 적는 기록은 이 기기에 담아 두었다가 연결되면 올려요.',fail:n?`저장하지 못한 기록이 ${n}건 있어요. '파일로 백업'을 눌러 보관해 두세요.`:'기록을 불러오지 못했어요.'}[s];
 }
@@ -53,7 +57,7 @@ function autoPeriod(type){const d=new Date(),m=`${d.getFullYear()}년 ${d.getMon
 /* ---------- 화면 ---------- */
 let tab='home',picked=day(),known=day(),cal=picked.slice(0,7),q=quarter(),goal='all',shown=40;
 let last={};const put=(id,h)=>{if(last[id]!==h)$(id).innerHTML=last[id]=h};
-const tag=g=>{const k=GOALS[g]?g:'health';return`<span class="tag ${k}">${GOALS[k][0]} ${GOALS[k][1]}</span>`};
+const tag=g=>{const a=area(g);return`<span class="tag ${COLORS[a.color]?a.color:''}">${esc(label(a))}</span>`};
 const empty=t=>`<div class="empty">${t}</div>`;
 const wait=t=>empty(ready?t:'기록을 불러오는 중이에요.');
 function habitRows(ds,edit){return habitsOn(ds).map(([id,h])=>{const on=!!ticks(ds)[id],s=streak(id);return`<div class="row ${on?'on':''}"><button class="tick" data-act="tick" data-id="${esc(id)}" data-d="${ds}" aria-pressed="${on}"><i>✓</i><span><b>${esc(h.name)}</b><span class="meta">${tag(h.goal)}${s?`<span>🔥 ${s}일 연속</span>`:''}</span></span></button>${edit?`<button class="edit" data-act="edit" data-c="habits" data-id="${esc(id)}">수정</button>`:''}</div>`}).join('')||wait('아직 루틴이 없어요. 루틴 탭에서 작은 습관 하나를 추가해 보세요.')}
@@ -86,7 +90,7 @@ function paintHabits(){
 function paintDone(){
   const f=$('find').value.trim().toLowerCase(),l=dones().filter(([,d])=>(goal==='all'||d.goal===goal)&&(!f||(d.text+' '+(d.lesson||'')).toLowerCase().includes(f)));
   $('doneCount').textContent=`📖 나의 성취 (${l.length})`;
-  put('doneChips',[['all','전체'],...Object.entries(GOALS).map(([k,g])=>[k,g.join(' ')])].map(([k,n])=>`<button class="chip ${goal===k?'on':''}" data-act="goal" data-g="${k}">${n}</button>`).join(''));
+  put('doneChips',[['all','전체'],...areas().filter(a=>!a.off||goal===a.id).map(a=>[a.id,label(a)])].map(([k,n])=>`<button class="chip ${goal===k?'on':''}" data-act="goal" data-g="${esc(k)}">${esc(n)}</button>`).join(''));
   put('doneList',(l.slice(0,shown).map(doneCard).join('')||wait(f||goal!=='all'?'조건에 맞는 기록이 없어요.':'첫 번째 성취를 기록해 보세요.'))+(l.length>shown?`<button class="btn alt" data-act="more">더 보기 (${l.length-shown}건)</button>`:''));
 }
 function paintRoad(){
@@ -105,14 +109,18 @@ let queued=false;
 function paint(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;
   const c=conf(),n=new Date();if(ready)skin(c.skin);
   $('today').textContent=`${n.getMonth()+1}월 ${n.getDate()}일 (${'일월화수목금토'[n.getDay()]})`;
-  if(tab!=='home'&&!c.mods[tab])tab='home';
-  document.querySelectorAll('nav button').forEach(b=>{b.hidden=b.dataset.tab!=='home'&&!c.mods[b.dataset.tab];b.classList.toggle('on',b.dataset.tab===tab);b.toggleAttribute('aria-current',b.dataset.tab===tab)});
-  for(const k of['home','habits','done','roadmap','kpt'])$('v-'+k).hidden=k!==tab;
-  ({home:paintHome,habits:paintHabits,done:paintDone,roadmap:paintRoad,kpt:paintKpt})[tab]();
-  if($('setDlg').open)paintSet();
+  if(MODS[tab]&&!c.mods[tab])tab='home';fillAreas();
+  document.querySelectorAll('nav button').forEach(b=>{b.hidden=!!MODS[b.dataset.tab]&&!c.mods[b.dataset.tab];b.classList.toggle('on',b.dataset.tab===tab);b.toggleAttribute('aria-current',b.dataset.tab===tab)});
+  $('quit').hidden=!c.quit;for(const k of['home','habits','done','roadmap','kpt','settings'])$('v-'+k).hidden=k!==tab;
+  ({home:paintHome,habits:paintHabits,done:paintDone,roadmap:paintRoad,kpt:paintKpt,settings:paintSet})[tab]();
+  
 })}
 function paintSet(){
-  const c=conf();setStatus(status);
+  const c=conf();setStatus(status);$('sQuit').checked=c.quit;
+  put('setHabits',manage('habits',(id,h)=>`<span class="meta">${tag(h.goal)}</span>`)||wait('아직 루틴이 없어요. 작은 습관 하나부터 추가해 보세요.'));
+  put('setQ',Object.keys(QS).map(k=>`<button class="chip ${k===q?'on':''}" data-act="q" data-q="${k}">${k}</button>`).join(''));
+  put('setMiles',manage('miles',(id,m)=>`<span class="meta">${tag(m.goal)}${m.done?'<span>완료</span>':''}</span>`)||wait('이 분기의 목표를 1~3개만 적어 보세요.'));
+  put('setAreas',manage('areas',(id,a)=>`<span class="meta"><span class="tag ${a.color}">${COLORS[a.color]||''}</span>기록 ${usedBy(id)}건</span>`)+areas().filter(a=>a.off).map(a=>`<div class="row"><span class="name sub">${esc(label(a))} (숨김)</span><button class="edit" data-act="showArea" data-id="${esc(a.id)}">다시 쓰기</button></div>`).join(''));
   for(const[i,v]of[['sStart',c.smoke.start],['sCigs',c.smoke.cigs??''],['sPrice',c.smoke.price]])if(document.activeElement!==$(i))$(i).value=v;
   put('skins',Object.entries(SKINS).map(([k,n])=>`<button class="chip ${c.skin===k?'on':''}" data-act="skin" data-k="${k}">${n}</button>`).join(''));
   put('mods',Object.entries(MODS).map(([k,n])=>`<label class="tog">${n}<input type="checkbox" data-live data-mod="${k}" ${c.mods[k]?'checked':''}></label>`).join(''));
@@ -126,7 +134,8 @@ function go(t){tab=t;try{sessionStorage.setItem('tab',t)}catch{}paint();scrollTo
 function pick(d){if(!isDay(d))return;picked=d>day()?day():d;cal=picked.slice(0,7);paint()}
 
 /* ---------- 입력 ---------- */
-document.querySelectorAll('[data-goals]').forEach(s=>s.innerHTML=Object.entries(GOALS).map(([k,g])=>`<option value="${k}">${g.join(' ')}</option>`).join(''));
+const areaOpts=v=>areas().filter(a=>!a.off||a.id===v).map(a=>`<option value="${esc(a.id)}" ${a.id===v?'selected':''}>${esc(label(a))}</option>`).join('');
+let optSig='';function fillAreas(){const h=areaOpts();if(h===optSig)return;optSig=h;document.querySelectorAll('[data-goals]').forEach(s=>{const v=s.value;s.innerHTML=h;if([...s.options].some(o=>o.value===v))s.value=v})}
 function addDone(p){
   const text=$(p+'Text').value.trim();if(!text){toast('해낸 일을 한 줄 적어 주세요.');$(p+'Text').focus();return false}
   const date=$(p+'Date').value;
@@ -141,22 +150,30 @@ $('kptForm').onsubmit=e=>{e.preventDefault();const v={keep:$('kKeep').value.trim
   if(save('kpts',uid('k'),{type:$('kType').value,period:$('kPeriod').value.trim()||autoPeriod($('kType').value),date:day(),at:Date.now(),...v})){for(const i of['kPeriod','kKeep','kProblem','kTry'])$(i).value='';toast('회고를 저장했어요.')}};
 $('kType').onchange=paint;$('find').oninput=()=>{shown=40;paint()};$('pickDate').onchange=e=>pick(e.target.value);
 
-const F={goal:['영역','goal'],name:['루틴','text'],date:['날짜','date'],text:['내용','text'],lesson:['한 줄 배움','area'],q:['분기','q'],type:['주기','type'],period:['기간','text'],keep:['Keep','area'],problem:['Problem','area'],try:['Try','area']};
-const KIND={habits:['goal','name'],done:['date','goal','text','lesson'],miles:['q','goal','text'],kpts:['type','period','keep','problem','try']};
+const F={icon:['아이콘 (이모지 1개)','text'],color:['색','color'],goal:['영역','goal'],name:['이름','text'],date:['날짜','date'],text:['내용','text'],lesson:['한 줄 배움','area'],q:['분기','q'],type:['주기','type'],period:['기간','text'],keep:['Keep','area'],problem:['Problem','area'],try:['Try','area']};
+const KIND={areas:['icon','name','color'],habits:['name','goal'],done:['date','goal','text','lesson'],miles:['q','goal','text'],kpts:['type','period','keep','problem','try']};
+const TITLE={habits:'루틴',miles:'분기 목표',areas:'영역',done:'해낸 일',kpts:'회고'};
 let editing=null;
-function openEdit(c,id){
-  const d=S[c][id];if(!d)return;editing=[c,id];
+function openEdit(c,id,init){ // init이 있으면 새로 추가
+  const d=init||(c==='areas'?areas().find(a=>a.id===id):S[c][id]);if(!d)return;editing=[c,id,init];
+  $('editT').textContent=TITLE[c]+(init?' 추가':' 수정');document.querySelector('[data-act=remove]').hidden=!!init;document.querySelector('#editForm .two').style.gridTemplateColumns=init?'1fr':'';
   const opt=(o,v)=>o.map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${n}</option>`).join('');
-  $('editFields').innerHTML=KIND[c].map(k=>{const[n,t]=F[k],v=d[k]??'',a=`id="e_${k}" data-live`;return`<label class="f">${n}${t==='area'?`<textarea ${a}>${esc(v)}</textarea>`:t==='goal'?`<select ${a}>${opt(Object.entries(GOALS).map(([k,g])=>[k,g.join(' ')]),v)}</select>`:t==='q'?`<select ${a}>${opt(Object.keys(QS).map(k=>[k,k]),v)}</select>`:t==='type'?`<select ${a}>${opt([['주간','주간'],['월간','월간']],v)}</select>`:`<input ${a} type="${t}" value="${esc(v)}">`}</label>`}).join('');
+  $('editFields').innerHTML=KIND[c].map(k=>{const[n,t]=F[k],v=d[k]??'',a=`id="e_${k}" data-live`;return`<label class="f">${n}${t==='area'?`<textarea ${a}>${esc(v)}</textarea>`:t==='goal'?`<select ${a}>${areaOpts(v)}</select>`:t==='color'?`<select ${a}>${opt(Object.entries(COLORS),v)}</select>`:t==='q'?`<select ${a}>${opt(Object.keys(QS).map(k=>[k,k]),v)}</select>`:t==='type'?`<select ${a}>${opt([['주간','주간'],['월간','월간']],v)}</select>`:`<input ${a} type="${t}" value="${esc(v)}">`}</label>`}).join('');
   $('editDlg').showModal();
 }
-$('editForm').onsubmit=e=>{e.preventDefault();const[c,id]=editing,n={...S[c][id]};for(const k of KIND[c])n[k]=$('e_'+k).value.trim();
-  if((c==='habits'&&!n.name)||((c==='done'||c==='miles')&&!n.text))return toast('내용을 적어 주세요.');if(c==='done'&&!isDay(n.date))return toast('날짜를 골라 주세요.');
-  if(save(c,id,n)){$('editDlg').close();toast('수정했어요.')}};
+$('editForm').onsubmit=e=>{e.preventDefault();const[c,id,init]=editing,n={...(init||(c==='areas'?area(id):S[c][id]))};for(const k of KIND[c])n[k]=$('e_'+k).value.trim();
+  if(((c==='habits'||c==='areas')&&!n.name)||((c==='done'||c==='miles')&&!n.text))return toast('내용을 적어 주세요.');if(c==='done'&&!isDay(n.date))return toast('날짜를 골라 주세요.');
+  if(c==='areas'){n.name=n.name.slice(0,20);n.icon=[...new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(n.icon)][0]?.segment||''}
+  const ok=c==='areas'?setConf({areas:init?[...areas(),n]:areas().map(a=>a.id===id?n:a)}):save(c,id,n);
+  if(ok){$('editDlg').close();toast(init?'추가했어요.':'수정했어요.')}};
+// 설정 탭의 목록: 순서 바꾸기, 수정, 추가
+const order=c=>c==='areas'?areas().filter(a=>!a.off).map(a=>[a.id,a]):c==='habits'?habitsOn(day()).filter(([,h])=>!h.until||day()<h.until):all('miles').filter(m=>m[1].q===q).sort(byAt());
+const manage=(c,sub)=>{const l=order(c);return l.map(([id,x],i)=>`<div class="row"><span class="name"><b>${esc(c==='areas'?label(x):x.name||x.text)}</b>${sub(id,x)}</span><button class="mv" data-act="move" data-c="${c}" data-id="${esc(id)}" data-n="-1" aria-label="위로" ${i?'':'disabled'}>▲</button><button class="mv" data-act="move" data-c="${c}" data-id="${esc(id)}" data-n="1" aria-label="아래로" ${i<l.length-1?'':'disabled'}>▼</button><button class="edit" data-act="edit" data-c="${c}" data-id="${esc(id)}">수정</button></div>`).join('')};
+const usedBy=id=>['habits','miles','done'].reduce((n,c)=>n+all(c).filter(x=>x[1].goal===id).length,0);
 
 function backup(){return JSON.stringify({app:'growth27',savedAt:new Date().toISOString(),...store.data,app:'growth27',app_settings:store.data.app.settings},null,1)}
 function load(b){ // 백업을 지금 기록에 합칩니다. 불러온 건수를 돌려줍니다.
-  const out=[],okId=i=>/^[\w.:@+~-]{1,150}$/.test(i),g=x=>GOALS[x]?x:'health',str=(x,n)=>String(x??'').slice(0,n);
+  const out=[],okId=i=>/^[\w.:@+~-]{1,150}$/.test(i),g=x=>/^[\w-]{1,40}$/.test(x)?x:'health',str=(x,n)=>String(x??'').slice(0,n);
   const add=(c,id,d)=>{if(okId(id))out.push([c,id,d])},log=(d,h)=>{if(isDay(d)&&okId(h))out.push(['logs',d+'/'+h,true])};
   const habit=(id,h,i)=>h?.name&&add('habits',id,{goal:g(h.goal),name:str(h.name,500),from:isDay(h.from)?h.from:'2027-01-01',until:isDay(h.until)?h.until:null,order:+(h.order??i)||0});
   const done=(id,d,i)=>isDay(d?.date)&&d.text&&add('done',id,{date:d.date,goal:g(d.goal),text:str(d.text,5000),lesson:str(d.lesson,10000),at:+d.at>0?+d.at:Date.now()-i*1000});
@@ -187,12 +204,21 @@ function offerOld(){const o=ls.get(OLD);if(!o?.updatedAt||ls.get('growth27.oldDo
 let installer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;$('installSec').hidden=false});
 
 const A={
-  settings(){$('setDlg').showModal();paintSet()},quick(){$('quickDlg').showModal();$('qText').focus()},
+  settings(){go('settings')},quick(){$('quickDlg').showModal();$('qText').focus()},
   close(b){b.closest('dialog').close()},
   tick(b){const{id,d}=b.dataset,on=!ticks(d)[id];if(on)buzz();save('logs',d+'/'+id,on||null)},
   mile(b){const m={...S.miles[b.dataset.id]};m.done=!m.done;if(m.done){m.doneAt=day();buzz()}else delete m.doneAt;save('miles',b.dataset.id,m)},
   edit(b){openEdit(b.dataset.c,b.dataset.id)},
-  remove(){const[c,id]=editing,old=S[c][id],used=c==='habits'&&Object.values(S.logs).some(l=>l[id]);
+  add(b){const c=b.dataset.c,g=areas().find(a=>!a.off)?.id||'health';
+    if(c==='areas'){if(areas().length>=12)return toast('영역은 12개까지 만들 수 있어요.');openEdit(c,null,{id:uid('a'),icon:'',name:'',color:Object.keys(COLORS).find(k=>!areas().some(a=>a.color===k))||'rose'})}
+    else openEdit(c,uid(c[0]),c==='habits'?{goal:g,name:'',from:day(),order:Date.now()}:{q,goal:g,text:'',done:false,order:Date.now()})},
+  move(b){const{c,id,n}=b.dataset,l=order(c),i=l.findIndex(x=>x[0]===id),j=i+ +n;if(i<0||!l[j])return;[l[i],l[j]]=[l[j],l[i]];
+    if(c==='areas')setConf({areas:[...l.map(x=>x[1]),...areas().filter(a=>a.off)]});else l.forEach(([k,x],o)=>x.order!==o&&save(c,k,{...x,order:o}))},
+  showArea(b){setConf({areas:areas().map(a=>a.id===b.dataset.id?{...a,off:false}:a)})},
+  remove(){const[c,id]=editing;
+    if(c==='areas'){const old=areas(),n=usedBy(id);if(old.filter(a=>!a.off).length<2)return toast('영역은 하나 이상 있어야 해요.');
+      if(setConf({areas:n?old.map(a=>a.id===id?{...a,off:true}:a):old.filter(a=>a.id!==id)})){$('editDlg').close();toast(n?'영역을 숨겼어요. 지난 기록은 남아 있어요.':'삭제했어요.',()=>setConf({areas:old}))}return}
+    const old=S[c][id],used=c==='habits'&&Object.values(S.logs).some(l=>l[id]);
     if(save(c,id,used?{...old,until:day()}:null)){$('editDlg').close();toast(used?'루틴을 뺐어요. 지난 기록은 남아 있어요.':'삭제했어요.',()=>save(c,id,old))}},
   day(b){pick(day(+b.dataset.n))},pick(b){pick(b.dataset.d)},yday(b){$(b.dataset.for).value=day(-1)},
   month(b){const[y,m]=cal.split('-').map(Number);cal=iso(new Date(y,m-1+ +b.dataset.n,1)).slice(0,7);paint()},
@@ -206,6 +232,7 @@ const A={
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(b)b.dataset.tab?go(b.dataset.tab):A[b.dataset.act](b);else if(e.target.tagName==='DIALOG')e.target.close()});
 $('mods').onchange=e=>{const k=e.target.dataset.mod;if(k)setConf({mods:{...conf().mods,[k]:e.target.checked}})};
+$('sQuit').onchange=e=>setConf({quit:e.target.checked});
 for(const[i,k]of[['sStart','start'],['sCigs','cigs'],['sPrice','price']])$(i).onchange=e=>{const v=e.target.value;if(k==='start'&&!isDay(v))return;setConf({smoke:{...conf().smoke,[k]:k==='start'?v:k==='cigs'?(+v>0?+v:null):Math.max(0,+v||0)}})};
 
 /* ---------- 시작 ---------- */

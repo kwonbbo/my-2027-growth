@@ -10,9 +10,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{color-scheme:dark;--bg:#000;--raise:#0d1117;--surface:#131922;--surface2:#1b2432;--line:rgba(255,255,255,.1);--text:#f3f6fb;--muted:#9aa8bd;--accent:#38bdf8;--on:#061322;--soft:rgba(56,189,248,.16);--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--health:#34d399;--smoke:#38bdf8;--english:#a5b0ff;--reading:#fbbf24;--nav:#0b0f15}
+:root{color-scheme:dark;--bg:#000;--raise:#0d1117;--surface:#131922;--surface2:#1b2432;--line:rgba(255,255,255,.1);--text:#f3f6fb;--muted:#9aa8bd;--accent:#38bdf8;--on:#061322;--soft:rgba(56,189,248,.16);--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--health:#34d399;--smoke:#38bdf8;--english:#a5b0ff;--reading:#fbbf24;--rose:#fb8fa8;--teal:#2dd4bf;--nav:#0b0f15}
 :root[data-skin=blue]{--bg:#0b1220;--raise:#111b2e;--surface:#162238;--surface2:#1e2d49;--line:rgba(148,184,255,.16);--text:#eef4ff;--muted:#9db2cf;--accent:#60a5fa;--soft:rgba(96,165,250,.18);--nav:#0f182a}
-:root[data-skin=paper]{color-scheme:light;--bg:#f6f2e9;--raise:#fffdf8;--surface:#fff;--surface2:#f1ebe0;--line:rgba(65,52,36,.15);--text:#221d17;--muted:#675b4c;--accent:#2563eb;--on:#fff;--soft:rgba(37,99,235,.1);--ok:#047857;--warn:#a34a07;--bad:#c81e1e;--health:#047857;--smoke:#0369a1;--english:#4f46e5;--reading:#a34a07;--nav:#fffdf8}
+:root[data-skin=paper]{color-scheme:light;--bg:#f6f2e9;--raise:#fffdf8;--surface:#fff;--surface2:#f1ebe0;--line:rgba(65,52,36,.15);--text:#221d17;--muted:#675b4c;--accent:#2563eb;--on:#fff;--soft:rgba(37,99,235,.1);--ok:#047857;--warn:#a34a07;--bad:#c81e1e;--health:#047857;--smoke:#0369a1;--english:#4f46e5;--reading:#a34a07;--rose:#be123c;--teal:#0f766e;--nav:#fffdf8}
 :root[data-skin=sage]{--bg:#0d1613;--raise:#12201b;--surface:#172923;--surface2:#20362f;--line:rgba(167,243,208,.14);--text:#ecfdf5;--muted:#9cc0b1;--accent:#34d399;--soft:rgba(52,211,153,.16);--nav:#0f1a16}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:84px}
@@ -53,6 +53,7 @@ main{max-width:1220px;margin:auto;padding:14px 14px 90px}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:13px;color:var(--muted)}
 .edit{flex:none;min-width:48px;min-height:44px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600}
 .tag{font-size:13px;font-weight:700}.health{color:var(--health)}.smoke{color:var(--smoke)}.english{color:var(--english)}.reading{color:var(--reading)}
+.rose{color:var(--rose)}.teal{color:var(--teal)}.name{flex:1;padding:10px 0 10px 13px}.name b{display:block;font-size:15px;font-weight:600}.row .mv{flex:none;width:44px;min-height:44px;border:0;background:none;color:var(--muted);font-size:15px}.mv:disabled{opacity:.25}
 .entry{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:6px 6px 13px 13px}
 .entry>.meta{justify-content:space-between;margin:0}.entry p{white-space:pre-wrap;padding-right:8px;font-size:15px}.entry .why{margin-top:6px;font-size:14px;color:var(--muted)}
 .entry .k{color:var(--ok)}.entry .p{color:var(--warn)}.entry .t{color:var(--accent)}.entry p b{margin-right:6px}
@@ -176,6 +177,26 @@ body:has(#app[hidden]){padding:0}.btn:disabled{opacity:.5}
       <button class="btn">회고 저장</button></form></div>
     <div class="pane"><div class="card"><div class="head"><h2 id="kptCount"></h2></div><div class="list" id="kptList"></div></div></div>
   </section>
+
+  <section id="v-settings" class="grid" hidden>
+    <div class="pane">
+      <div class="card"><div class="head"><h2>✅ 루틴 관리</h2><button class="mini" data-act="add" data-c="habits">+ 추가</button></div><div class="list" id="setHabits"></div></div>
+      <div class="card"><div class="head"><h2>🎯 분기 목표 관리</h2><button class="mini" data-act="add" data-c="miles">+ 추가</button></div><div class="chips" id="setQ"></div><div class="list" id="setMiles"></div></div>
+      <div class="card"><div class="head"><h2>🗂️ 영역 관리</h2><button class="mini" data-act="add" data-c="areas">+ 추가</button></div><p class="sub" style="margin-bottom:10px">루틴, 목표, 해낸 일을 나누는 기준이에요.</p><div class="list" id="setAreas"></div></div>
+    </div>
+    <div class="pane">
+      <div class="card"><div class="head"><h2>🚭 금연</h2></div>
+        <label class="tog">홈에 금연 카운터 보기<input type="checkbox" id="sQuit" data-live></label>
+        <label class="f" style="margin-top:8px">시작일<input type="date" id="sStart" data-live></label>
+        <div class="two"><label class="f">하루 흡연량 (개비)<input type="number" id="sCigs" data-live min="1" max="100" inputmode="numeric" placeholder="예: 15"></label><label class="f">한 갑 가격 (원)<input type="number" id="sPrice" data-live min="0" step="100" inputmode="numeric"></label></div></div>
+      <div class="card"><div class="head"><h2>🎨 화면</h2></div><div class="chips" id="skins"></div><p class="sub">쓸 기록 방식</p><div id="mods"></div></div>
+      <div class="card"><div class="head"><h2>💾 저장과 백업</h2></div><p class="sub" id="saveInfo" style="margin-bottom:12px"></p>
+        <div class="two"><button class="btn alt" data-act="backup">파일로 백업</button><button class="btn alt" data-act="copy">텍스트 복사</button></div>
+        <label class="f" style="margin:12px 0 0">백업 파일 불러오기<input type="file" id="restore" data-live accept=".json,application/json" style="margin-top:6px;width:100%;min-height:44px"></label></div>
+      <div class="card" id="installSec" hidden><div class="head"><h2>📲 앱으로 설치</h2></div><p class="sub" style="margin-bottom:10px">홈 화면에서 아이콘으로 바로 열 수 있어요.</p><button class="btn" data-act="install">홈 화면에 추가</button></div>
+      <div class="card"><div class="head"><h2>👤 계정</h2></div><p id="who" style="margin-bottom:10px"></p><button class="btn alt" data-act="logout">이 기기에서 로그아웃</button><p class="sub" style="margin-top:10px">이 브라우저의 '내 자산'도 함께 로그아웃돼요.</p><p class="sub" id="ver" style="margin-top:14px"></p></div>
+    </div>
+  </section>
 </main>
 
 <button class="fab" data-act="quick" aria-label="빠른 옮겨적기">+</button>
@@ -185,6 +206,7 @@ body:has(#app[hidden]){padding:0}.btn:disabled{opacity:.5}
   <button data-tab="done"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 6.2L21 10l-5 4.3L17.5 21 12 17.400 6.500 21 8 14.300 3 10l6.400-.8z"/></svg>Done</button>
   <button data-tab="roadmap"><svg viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg>12주</button>
   <button data-tab="kpt"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>회고</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg>설정</button>
 </nav>
 
 <dialog id="quickDlg" aria-labelledby="quickT"><form id="quickForm">
@@ -202,21 +224,6 @@ body:has(#app[hidden]){padding:0}.btn:disabled{opacity:.5}
   <div class="two"><button type="button" class="btn del" data-act="remove">삭제</button><button class="btn">저장</button></div>
 </form></dialog>
 
-<dialog id="setDlg" aria-labelledby="setT">
-  <div class="head"><h2 id="setT">⚙️ 설정</h2><button class="mini" data-act="close">닫기</button></div>
-  <div class="sec"><h3>저장 상태</h3><p id="saveInfo" style="margin:0"></p></div>
-  <div class="sec" id="installSec" hidden><h3>앱으로 설치</h3><p>홈 화면에서 아이콘으로 바로 열 수 있어요.</p><button class="btn" data-act="install">홈 화면에 추가</button></div>
-  <div class="sec"><h3>금연</h3>
-    <label class="f">시작일<input type="date" id="sStart" data-live></label>
-    <div class="two"><label class="f">하루 흡연량 (개비)<input type="number" id="sCigs" data-live min="1" max="100" inputmode="numeric" placeholder="예: 15"></label><label class="f">한 갑 가격 (원)<input type="number" id="sPrice" data-live min="0" step="100" inputmode="numeric"></label></div></div>
-  <div class="sec"><h3>테마</h3><div class="chips" id="skins" style="margin:0"></div></div>
-  <div class="sec"><h3>기록 방식 켜고 끄기</h3><div id="mods"></div></div>
-  <div class="sec"><h3>백업</h3><p>다른 곳에서 쓰던 백업 파일(.json)도 불러올 수 있어요.</p>
-    <div class="two"><button class="btn alt" data-act="backup">파일로 백업</button><button class="btn alt" data-act="copy">텍스트 복사</button></div>
-    <label class="f" style="margin:12px 0 0">백업 파일 불러오기<input type="file" id="restore" data-live accept=".json,application/json" style="margin-top:6px;width:100%;min-height:44px"></label></div>
-  <div class="sec"><h3>계정</h3><p id="who"></p><button class="btn alt" data-act="logout">이 기기에서 로그아웃</button><p style="margin:10px 0 0">이 브라우저의 '내 자산'도 함께 로그아웃돼요.</p></div>
-  <div class="sec"><p id="ver" style="margin:0"></p></div>
-</dialog>
 </div>
 
 <div id="toast" popover="manual" role="status"><span></span><button hidden>되돌리기</button></div>
