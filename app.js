@@ -111,7 +111,7 @@ function paint(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=
   $('today').textContent=`${n.getMonth()+1}월 ${n.getDate()}일 (${'일월화수목금토'[n.getDay()]})`;
   if(MODS[tab]&&!c.mods[tab])tab='home';fillAreas();
   document.querySelectorAll('nav button').forEach(b=>{b.hidden=!!MODS[b.dataset.tab]&&!c.mods[b.dataset.tab];b.classList.toggle('on',b.dataset.tab===tab);b.toggleAttribute('aria-current',b.dataset.tab===tab)});
-  $('quit').hidden=!c.quit;for(const k of['home','habits','done','roadmap','kpt','settings'])$('v-'+k).hidden=k!==tab;
+  $('quit').hidden=!c.quit;document.querySelector('.fab').hidden=tab==='settings';for(const k of['home','habits','done','roadmap','kpt','settings'])$('v-'+k).hidden=k!==tab;
   ({home:paintHome,habits:paintHabits,done:paintDone,roadmap:paintRoad,kpt:paintKpt,settings:paintSet})[tab]();
   
 })}
